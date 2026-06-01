@@ -1,0 +1,51 @@
+{
+  "entities": {
+    "UserProgress": {
+      "title": "UserProgress",
+      "description": "Information tracking a student's RPG level, XP progress, wallet balance, and character stats.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "The unique user authentication ID." },
+        "chosenName": { "type": "string", "description": "The student's display name." },
+        "characterClass": { "type": "string", "enum": ["MATH_MAGE", "SCIENCE_ALCHEMIST", "LITERATURE_BARD", "HISTORY_RANGER"], "description": "The selected role class." },
+        "level": { "type": "integer", "description": "The custom role-playing level." },
+        "currentXP": { "type": "integer", "description": "XP gained towards the next level status." },
+        "totalXP": { "type": "integer", "description": "Cumulative educational experience points gained." },
+        "coins": { "type": "integer", "description": "Unspent gold coins used to purchase gear in the Alchemist Store." },
+        "health": { "type": "integer", "description": "Current player quest energy hearts." },
+        "maxHealth": { "type": "integer", "description": "Maximum standard level hearts limit." },
+        "questsCompleted": { "type": "integer", "description": "Total complete game quests count." },
+        "unlockedTrophies": { "type": "array", "description": "List of unlocked badges." },
+        "itemsPurchased": { "type": "array", "description": "Ids of focus defense items unlocked. " },
+        "streakCount": { "type": "integer", "description": "Consecutive days study streak." },
+        "lastActiveDate": { "type": "string", "description": "ISO date for calculating streaks." }
+      },
+      "required": ["chosenName", "characterClass", "level", "currentXP", "totalXP", "coins", "health", "maxHealth", "questsCompleted", "unlockedTrophies"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "High score element summarizing student learning XP for global classroom visualization.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "The unique student identity identifier." },
+        "chosenName": { "type": "string", "description": "Student display username." },
+        "characterClass": { "type": "string", "description": "Chosen hero class role." },
+        "level": { "type": "integer", "description": "Current player level." },
+        "totalXP": { "type": "integer", "description": "Student total combined learning XP." },
+        "questsCompleted": { "type": "integer", "description": "Total successfully resolved quizzes." },
+        "timestamp": { "type": "string", "description": "ISO timestamp representing update index." }
+      },
+      "required": ["userId", "chosenName", "characterClass", "level", "totalXP", "questsCompleted", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/students/{userId}": {
+      "schema": "UserProgress",
+      "description": "Root user profile status including RPG stats and scores."
+    },
+    "/leaderboard/{userId}": {
+      "schema": "LeaderboardEntry",
+      "description": "Direct fast-access index containing stats for classroom ranking displays."
+    }
+  }
+}

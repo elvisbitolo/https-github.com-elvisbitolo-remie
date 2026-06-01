@@ -1,0 +1,6 @@
+{
+  "name": "Grade 9 Learning Quest",
+  "description": "An engaging, full-stack learning role-playing game designed for Grade 9 students, featuring Gemini AI-powered study quests and persistent progress tracking via Google Firebase.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

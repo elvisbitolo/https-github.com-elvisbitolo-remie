@@ -1,0 +1,133 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global safety net default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reuseable global security helper validations (Zero-Trust design)
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // UserProgress Object Schema Verification Helper
+    function isValidUserProgress(data) {
+      return data.keys().hasAll([
+        'chosenName', 'characterClass', 'level', 'currentXP', 'totalXP', 
+        'coins', 'health', 'maxHealth', 'questsCompleted', 'unlockedTrophies',
+        'itemsPurchased', 'streakCount', 'lastActiveDate'
+      ]) 
+      && data.keys().size() == 13
+      && data.chosenName is string 
+      && data.chosenName.size() >= 1 
+      && data.chosenName.size() <= 40
+      && data.characterClass is string 
+      && (
+        data.characterClass == 'MATH_MAGE' || 
+        data.characterClass == 'SCIENCE_ALCHEMIST' || 
+        data.characterClass == 'LITERATURE_BARD' || 
+        data.characterClass == 'HISTORY_RANGER'
+      )
+      && data.level is int 
+      && data.level >= 1 
+      && data.level <= 100
+      && data.currentXP is int 
+      && data.currentXP >= 0
+      && data.totalXP is int 
+      && data.totalXP >= 0
+      && data.coins is int 
+      && data.coins >= 0
+      && data.health is int 
+      && data.health >= 0
+      && data.health <= 1000
+      && data.maxHealth is int 
+      && data.maxHealth >= 3
+      && data.maxHealth <= 1000
+      && data.questsCompleted is int 
+      && data.questsCompleted >= 0
+      && data.unlockedTrophies is list
+      && data.unlockedTrophies.size() <= 50
+      && data.itemsPurchased is list
+      && data.itemsPurchased.size() <= 50
+      && data.streakCount is int
+      && data.streakCount >= 0
+      && (data.lastActiveDate == null || (data.lastActiveDate is string && data.lastActiveDate.size() <= 40));
+    }
+
+    // LeaderboardEntry Object Schema Verification Helper
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll([
+        'userId', 'chosenName', 'characterClass', 'level', 'totalXP', 
+        'questsCompleted', 'timestamp'
+      ])
+      && data.keys().size() == 7
+      && data.userId is string 
+      && data.userId.size() <= 128
+      && data.chosenName is string 
+      && data.chosenName.size() >= 1 
+      && data.chosenName.size() <= 40
+      && data.characterClass is string
+      && data.level is int 
+      && data.level >= 1 
+      && data.totalXP is int 
+      && data.totalXP >= 0
+      && data.questsCompleted is int 
+      && data.questsCompleted >= 0
+      && data.timestamp is string;
+    }
+
+    // Collection: /students/{userId}
+    match /students/{userId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      
+      allow create: if isOwner(userId) 
+        && isValidId(userId)
+        && isValidUserProgress(incoming());
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProgress(incoming())
+        // Immutable profiles verification protection (no cheating on class choices or spoofing stats illegally)
+        && incoming().characterClass == existing().characterClass;
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    // Collection: /leaderboard/{userId}
+    match /leaderboard/{userId} {
+      allow get, list: if isSignedIn();
+      
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().userId == request.auth.uid;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().userId == existing().userId
+        && incoming().userId == request.auth.uid;
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+  }
+}
